@@ -1,0 +1,116 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// The services share this database. Each has its own tables, and asks the others over gRPC for the
+// rest. Only the table events belongs to all of them.
+
+// ---------- auth ----------
+
+model User {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  email        String    @unique
+  name         String
+  passwordHash String    @map("password_hash")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  sessions     Session[]
+
+  @@map("users")
+}
+
+/// One login on one device
+model Session {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the only refresh token that works
+  tokenHash String   @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// ---------- payment ----------
+
+enum PaymentStatus {
+  pending
+  succeeded
+  declined
+  refunded
+
+  @@map("payment_status")
+}
+
+model Payment {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  idempotencyKey String        @map("idempotency_key")
+  status         PaymentStatus @default(pending)
+  /// In cents
+  amount         Int
+  currency       String
+  source         String
+  description    String
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, id])
+  @@map("payments")
+}
+
+// ---------- worker ----------
+
+enum ReportStatus {
+  pending
+  ready
+
+  @@map("report_status")
+}
+
+model Report {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  status    ReportStatus @default(pending)
+  /// Empty until the report is ready
+  csv       String       @default("")
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, id])
+  @@map("reports")
+}
+
+// ---------- alert ----------
+
+/// An email that the email server has accepted
+model Notification {
+  id      String   @id @default(uuid(7)) @db.Uuid
+  /// An event can arrive twice, but it sends only one email
+  eventId String   @unique @map("event_id") @db.Uuid
+  userId  String   @map("user_id") @db.Uuid
+  subject String
+  text    String
+  sentAt  DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  @@index([userId, id])
+  @@map("notifications")
+}
+
+// ---------- all services ----------
+
+/// Events that are not in RabbitMQ yet, see libs/common/src/events.ts
+model Event {
+  id    String @id @default(uuid(7)) @db.Uuid
+  type  String
+  data  Json
+  /// How often no queue wanted it
+  tries Int    @default(0)
+
+  @@map("events")
+}

@@ -1,68 +1,21 @@
 {
   "$schema": "https://json.schemastore.org/nest-cli",
-  "collection": "@nestjs/schematics",
-  "sourceRoot": "./",
-  "entryFile": "src/main",
-  "compilerOptions": {
-    "deleteOutDir": true,
-    "tsConfigPath": "apps/api/tsconfig.app.json"
-  },
   "monorepo": true,
-  "root": "apps/api",
+  "root": "apps/api/src",
+  "sourceRoot": "apps/api/src",
+  "compilerOptions": {
+    "builder": "rspack",
+    "tsConfigPath": "tsconfig.json"
+  },
   "projects": {
-    "common": {
-      "type": "library",
-      "root": "libs/common",
-      "entryFile": "index",
-      "sourceRoot": "libs/common/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/common/tsconfig.lib.json"
-      }
-    },
-    "api": {
-      "type": "application",
-      "root": "apps/api",
-      "entryFile": "src/main",
-      "sourceRoot": "./",
-      "compilerOptions": {
-        "tsConfigPath": "apps/api/tsconfig.app.json"
-      }
-    },
-    "auth": {
-      "type": "application",
-      "root": "apps/auth",
-      "entryFile": "src/main",
-      "sourceRoot": "./",
-      "compilerOptions": {
-        "tsConfigPath": "apps/auth/tsconfig.app.json"
-      }
-    },
-    "alert": {
-      "type": "application",
-      "root": "apps/alert",
-      "entryFile": "src/main",
-      "sourceRoot": "./",
-      "compilerOptions": {
-        "tsConfigPath": "apps/alert/tsconfig.app.json"
-      }
-    },
+    "api": { "type": "application", "root": "apps/api/src", "sourceRoot": "apps/api/src" },
+    "auth": { "type": "application", "root": "apps/auth/src", "sourceRoot": "apps/auth/src" },
+    "alert": { "type": "application", "root": "apps/alert/src", "sourceRoot": "apps/alert/src" },
     "payment": {
       "type": "application",
-      "root": "apps/payment",
-      "entryFile": "src/main",
-      "sourceRoot": "./",
-      "compilerOptions": {
-        "tsConfigPath": "apps/payment/tsconfig.app.json"
-      }
+      "root": "apps/payment/src",
+      "sourceRoot": "apps/payment/src"
     },
-    "worker": {
-      "type": "application",
-      "root": "apps/worker",
-      "entryFile": "main",
-      "sourceRoot": "apps/worker/src",
-      "compilerOptions": {
-        "tsConfigPath": "apps/worker/tsconfig.app.json"
-      }
-    }
+    "worker": { "type": "application", "root": "apps/worker/src", "sourceRoot": "apps/worker/src" }
   }
 }

@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package alert;
+
+// Emails to the users. It sends them when it gets an event from another service.
+service AlertService {
+  // Newest first
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+}
+
+message ListNotificationsRequest {
+  string user_id = 1;
+  int32 limit = 2;
+  // Only notifications older than the one with this ID
+  optional string before = 3;
+}
+
+message ListNotificationsResponse {
+  repeated Notification notifications = 1;
+}
+
+message Notification {
+  string id = 1;
+  string subject = 2;
+  string text = 3;
+  string sent_at = 4;
+}

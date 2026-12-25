@@ -1,73 +1,18 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.2.5/schema.json",
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
-  "files": {
-    "ignoreUnknown": false,
-    "includes": ["apps/**/*.ts", "libs/**/*.ts"],
-    "experimentalScannerIgnores": [
-      "node_modules",
-      "dist",
-      "build",
-      "coverage",
-      ".next",
-      ".nuxt",
-      "*.config.js",
-      "*.config.mjs",
-      "libs/common/src/types"
-    ]
-  },
-  "formatter": {
-    "enabled": true,
-    "formatWithErrors": false,
-    "indentStyle": "space",
-    "indentWidth": 2,
-    "lineWidth": 100,
-    "lineEnding": "lf"
-  },
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "root": ".." },
+  "files": { "includes": ["**", "!dist", "!generated"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "linter": {
-    "enabled": true,
     "rules": {
-      "recommended": true,
-      "complexity": {
-        "noForEach": "off",
-        "noStaticOnlyClass": "off"
-      },
+      "preset": "recommended",
       "style": {
-        "useImportType": "error",
-        "useNodejsImportProtocol": "off",
-        "noNonNullAssertion": "off"
-      },
-      "suspicious": {
-        "noExplicitAny": "warn",
-        "noArrayIndexKey": "off"
-      },
-      "correctness": {
-        "noUnusedVariables": "warn"
+        "useImportType": "off"
       }
     }
   },
   "javascript": {
-    "formatter": {
-      "jsxQuoteStyle": "double",
-      "quoteProperties": "asNeeded",
-      "trailingCommas": "all",
-      "semicolons": "always",
-      "arrowParentheses": "always",
-      "bracketSpacing": true,
-      "quoteStyle": "single"
-    },
-    "parser": {
-      "unsafeParameterDecoratorsEnabled": true
-    }
-  },
-  "json": {
-    "formatter": {
-      "enabled": true,
-      "indentWidth": 2
-    }
+    "formatter": { "quoteStyle": "single" },
+    "parser": { "unsafeParameterDecoratorsEnabled": true }
   }
 }
