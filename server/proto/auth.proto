@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package auth;
+
+// Accounts and logins
+service AuthService {
+  // Creates an account, and signs in
+  rpc SignUp(SignUpRequest) returns (Tokens);
+  rpc SignIn(SignInRequest) returns (Tokens);
+  // Replaces both tokens. A refresh token works once: the second time, it ends the login.
+  rpc Refresh(RefreshRequest) returns (Tokens);
+  rpc SignOut(SignOutRequest) returns (SignOutResponse);
+  // Tells whose access token this is
+  rpc ValidateToken(ValidateTokenRequest) returns (Login);
+  rpc GetUser(GetUserRequest) returns (User);
+}
+
+message SignUpRequest {
+  string email = 1;
+  string password = 2;
+  string name = 3;
+}
+
+message SignInRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message RefreshRequest {
+  string refresh_token = 1;
+}
+
+message Tokens {
+  string access_token = 1;
+  string refresh_token = 2;
+  // Seconds until the access token expires
+  int32 expires_in = 3;
+}
+
+message SignOutRequest {
+  string session_id = 1;
+}
+
+message SignOutResponse {}
+
+message ValidateTokenRequest {
+  string access_token = 1;
+}
+
+message Login {
+  string user_id = 1;
+  string session_id = 2;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message User {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  // All times are in ISO 8601
+  string created_at = 4;
+}

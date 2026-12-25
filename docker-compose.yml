@@ -1,0 +1,150 @@
+# The ports are open on this computer only
+
+x-service: &service
+  build: server
+  init: true
+  restart: unless-stopped
+
+x-healthcheck: &healthcheck
+  interval: 10s
+  start_period: 60s
+  start_interval: 1s
+
+x-environment: &environment
+  LOG_LEVEL: ${LOG_LEVEL:-log}
+  DATABASE_URL: ${DATABASE_URL:-postgresql://nest:nest@db:5432/nest}
+  RABBITMQ_URL: ${RABBITMQ_URL:-amqp://nest:nest@rabbitmq:5672}
+
+x-depends-on: &depends-on
+  migrate:
+    condition: service_completed_successfully
+  rabbitmq:
+    condition: service_healthy
+
+services:
+  api:
+    <<: *service
+    command: ["node", "dist/apps/api/src/main.js"]
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-log}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      AUTH_URL: auth:5001
+      ALERT_URL: alert:5002
+      PAYMENT_URL: payment:5003
+      WORKER_URL: worker:5004
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/health"]
+    depends_on:
+      auth:
+        condition: service_healthy
+      alert:
+        condition: service_healthy
+      payment:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+
+  auth:
+    <<: *service
+    command: ["node", "dist/apps/auth/src/main.js"]
+    environment:
+      <<: *environment
+      JWT_SECRET: ${JWT_SECRET:-}
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8001/health"]
+    depends_on: *depends-on
+
+  alert:
+    <<: *service
+    command: ["node", "dist/apps/alert/src/main.js"]
+    environment:
+      <<: *environment
+      AUTH_URL: auth:5001
+      SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+      MAIL_FROM: ${MAIL_FROM:-}
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8002/health"]
+    depends_on: *depends-on
+
+  payment:
+    <<: *service
+    command: ["node", "dist/apps/payment/src/main.js"]
+    environment: *environment
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8003/health"]
+    depends_on: *depends-on
+
+  worker:
+    <<: *service
+    command: ["node", "dist/apps/worker/src/main.js"]
+    environment:
+      <<: *environment
+      PAYMENT_URL: payment:5003
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8004/health"]
+    depends_on: *depends-on
+
+  # Creates the tables, and stops
+  migrate:
+    build:
+      context: server
+      target: migrate
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://nest:nest@db:5432/nest}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_DB: nest
+      POSTGRES_USER: nest
+      POSTGRES_PASSWORD: nest
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      <<: *healthcheck
+      # With -h, because the image sets the database up with a server that has no network
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "nest"]
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4.4.2-management-alpine
+    # The name of the folder with the queues contains the host name
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: nest
+      RABBITMQ_DEFAULT_PASS: nest
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      <<: *healthcheck
+      # Not rabbitmq-diagnostics: before the first start, it creates a file that RabbitMQ cannot read
+      test: ["CMD", "nc", "-z", "127.0.0.1", "5672"]
+    restart: unless-stopped
+
+  # Catches all emails, and shows them at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
