@@ -249,6 +249,10 @@ The tests start all services with a real PostgreSQL and RabbitMQ, and stop some 
 happens. They have their own database, queues and ports. CI also builds the image, starts everything,
 and uses the API like a client.
 
+Some packages stay on an older version: TypeScript on 6, because the Nest CLI needs it,
+`@fastify/static` on 10, because NestJS needs it, and Prisma on 7, because version 8 is a rewrite
+with another API.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
